@@ -1,0 +1,120 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{cancel}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{EE 541 -- Spring 2026}
+\rhead{Homework \#6}
+\cfoot{\thepage}
+
+\newcommand{\vect}[1]{\mathbf{#1}}
+\newcommand{\mat}[1]{\dot{\mathbf{A}}}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Homework \#6 -- Problem 2}\\[4pt]
+{\large Backprop Initialization for Multiclass Classification}\\[6pt]
+Mengjia Shang \quad $\cdot$ \quad 7338151449
+\end{center}
+
+\vspace{0.5cm}
+
+\noindent\textbf{Goal.} Show that $\boldsymbol{\delta} = \vect{a} - \vect{y}$ when $\vect{y}$ is one-hot.
+
+\medskip\noindent We are given:
+\begin{itemize}[nosep]
+    \item Softmax activation: $a_i = h_i(\vect{s}) = \dfrac{e^{s_i}}{\sum_{m=1}^{M} e^{s_m}}$
+    \item Cross-entropy loss: $C = -\displaystyle\sum_{i=1}^{M} y_i \ln a_i$
+    \item Error vector: $\boldsymbol{\delta} = \nabla_{\vect{s}} C = \dot{\mathbf{A}}\,\nabla_{\vect{a}} C$
+    \item $\dot{\mathbf{A}} = \dfrac{d\vect{h}(\vect{s})}{d\vect{s}}$ is the Jacobian of softmax (numerator convention)
+    \item $\vect{y}$ is one-hot: $y_t = 1$ for the true class $t$, and $y_j=0$ for $j\neq t$.
+\end{itemize}
+
+%=============================================
+\section*{Step 1: Gradient of cross-entropy w.r.t.\ activations}
+
+\[
+C = -\sum_{i=1}^{M} y_i \ln a_i
+\quad\Longrightarrow\quad
+\frac{\partial C}{\partial a_i} = -\frac{y_i}{a_i}
+\]
+
+So:
+\[
+\nabla_{\vect{a}} C = \begin{bmatrix} -y_1/a_1 \\ -y_2/a_2 \\ \vdots \\ -y_M/a_M \end{bmatrix}
+\]
+
+%=============================================
+\section*{Step 2: Jacobian of softmax}
+
+The softmax partial derivatives are:
+\[
+\frac{\partial a_i}{\partial s_j} = \begin{cases}
+a_i(1-a_i) & \text{if } i=j \\[4pt]
+-a_i\, a_j & \text{if } i\neq j
+\end{cases}
+\]
+
+This can be written compactly as:
+\[
+\frac{\partial a_i}{\partial s_j} = a_i(\delta_{ij} - a_j)
+\]
+where $\delta_{ij}$ is the Kronecker delta.
+
+In the \textbf{numerator convention}, element $(i,j)$ of $\dot{\mathbf{A}}$ is $\partial a_j / \partial s_i$:
+\[
+[\dot{\mathbf{A}}]_{i,j} = \frac{\partial a_j}{\partial s_i} = a_j(\delta_{ij} - a_i)
+\]
+
+%=============================================
+\section*{Step 3: Compute $\boldsymbol{\delta} = \dot{\mathbf{A}}\,\nabla_{\vect{a}} C$}
+
+The $i$-th component of $\boldsymbol{\delta}$:
+\begin{align}
+\delta_i &= \sum_{j=1}^{M} [\dot{\mathbf{A}}]_{i,j}\cdot\frac{\partial C}{\partial a_j} \notag\\[6pt]
+&= \sum_{j=1}^{M} a_j(\delta_{ij}-a_i)\left(-\frac{y_j}{a_j}\right) \notag\\[6pt]
+&= \sum_{j=1}^{M} (\delta_{ij}-a_i)(-y_j) \notag\\[6pt]
+&= -y_i(1-a_i) + a_i\sum_{j\neq i} y_j \label{eq:expand}
+\end{align}
+
+Since $\vect{y}$ is one-hot, we know $\displaystyle\sum_{j=1}^{M} y_j = 1$, so $\displaystyle\sum_{j\neq i} y_j = 1 - y_i$.
+
+Substituting into (\ref{eq:expand}):
+\begin{align}
+\delta_i &= -y_i + a_i\,y_i + a_i(1 - y_i) \notag\\[4pt]
+&= -y_i + \cancel{a_i\,y_i} + a_i - \cancel{a_i\,y_i} \notag\\[4pt]
+&= a_i - y_i \notag
+\end{align}
+
+Therefore, in vector form:
+
+\[
+\boxed{\boldsymbol{\delta} = \vect{a} - \vect{y}}
+\]
+
+\hfill$\blacksquare$
+
+%=============================================
+\section*{Alternative (shorter) derivation}
+
+Since $\vect{y}$ is one-hot with $y_t=1$, only the $j=t$ term in the sum survives (all other $y_j=0$):
+\begin{align}
+\delta_i &= \sum_{j} [\dot{\mathbf{A}}]_{i,j}\left(-\frac{y_j}{a_j}\right) = [\dot{\mathbf{A}}]_{i,t}\left(-\frac{1}{a_t}\right) \notag\\[6pt]
+&= a_t(\delta_{it}-a_i)\cdot\left(-\frac{1}{a_t}\right) \notag\\[6pt]
+&= -(\delta_{it}-a_i) \notag\\[6pt]
+&= a_i - \delta_{it} \notag
+\end{align}
+
+\begin{itemize}[nosep]
+\item If $i=t$: \quad $\delta_t = a_t - 1 = a_t - y_t$ \quad\checkmark
+\item If $i\neq t$: \quad $\delta_i = a_i - 0 = a_i - y_i$ \quad\checkmark
+\end{itemize}
+
+\medskip\noindent In both cases $\delta_i = a_i - y_i$, confirming $\boldsymbol{\delta}=\vect{a}-\vect{y}$. \hfill$\blacksquare$
+
+\end{document}

@@ -1,0 +1,259 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{cancel}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{EE 541 -- Spring 2026}
+\rhead{Homework \#6}
+\cfoot{\thepage}
+
+\newcommand{\vect}[1]{\mathbf{#1}}
+\newcommand{\mat}[1]{\mathbf{#1}}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Homework \#6 -- Problem 1: Backprop by Hand}\\[6pt]
+Mengjia Shang \quad $\cdot$ \quad 7338151449
+\end{center}
+
+\vspace{0.5cm}
+
+\noindent\textbf{Given network:} 3 inputs, 2 hidden layers (ReLU), 3 outputs (softmax).
+
+\[
+\mat{W}^{(1)}=\begin{bmatrix}1&-2&1\\3&4&-2\end{bmatrix},\quad
+\vect{b}^{(1)}=\begin{bmatrix}1\\-2\end{bmatrix}
+\]
+\[
+\mat{W}^{(2)}=\begin{bmatrix}1&-2\\3&4\end{bmatrix},\quad
+\vect{b}^{(2)}=\begin{bmatrix}1\\0\end{bmatrix}
+\]
+\[
+\mat{W}^{(3)}=\begin{bmatrix}2&2\\3&-3\\2&1\end{bmatrix},\quad
+\vect{b}^{(3)}=\begin{bmatrix}0\\-4\\-2\end{bmatrix}
+\]
+
+Input: $\vect{x}=\begin{bmatrix}+1&-1&+1\end{bmatrix}^T$, \quad Target: $\vect{y}=\begin{bmatrix}0&0&1\end{bmatrix}^T$
+
+%=============================================
+\section*{Part (a): Feedforward Computation}
+
+\subsection*{Layer 1 (ReLU)}
+
+\[
+\vect{s}^{(1)} = \mat{W}^{(1)}\vect{x}+\vect{b}^{(1)}
+= \begin{bmatrix}1&-2&1\\3&4&-2\end{bmatrix}\begin{bmatrix}1\\-1\\1\end{bmatrix}+\begin{bmatrix}1\\-2\end{bmatrix}
+\]
+\[
+= \begin{bmatrix}1+2+1\\3-4-2\end{bmatrix}+\begin{bmatrix}1\\-2\end{bmatrix}
+= \begin{bmatrix}4\\-3\end{bmatrix}+\begin{bmatrix}1\\-2\end{bmatrix}
+= \boxed{\begin{bmatrix}5\\-5\end{bmatrix}}
+\]
+
+\[
+\vect{a}^{(1)} = \text{ReLU}(\vect{s}^{(1)}) = \begin{bmatrix}\max(0,5)\\\max(0,-5)\end{bmatrix} = \boxed{\begin{bmatrix}5\\0\end{bmatrix}}
+\]
+
+\[
+\dot{\vect{a}}^{(1)} = \text{ReLU}'(\vect{s}^{(1)}) = \boxed{\begin{bmatrix}1\\0\end{bmatrix}}
+\]
+
+\subsection*{Layer 2 (ReLU)}
+
+\[
+\vect{s}^{(2)} = \mat{W}^{(2)}\vect{a}^{(1)}+\vect{b}^{(2)}
+= \begin{bmatrix}1&-2\\3&4\end{bmatrix}\begin{bmatrix}5\\0\end{bmatrix}+\begin{bmatrix}1\\0\end{bmatrix}
+= \begin{bmatrix}5\\15\end{bmatrix}+\begin{bmatrix}1\\0\end{bmatrix}
+= \boxed{\begin{bmatrix}6\\15\end{bmatrix}}
+\]
+
+\[
+\vect{a}^{(2)} = \text{ReLU}(\vect{s}^{(2)}) = \boxed{\begin{bmatrix}6\\15\end{bmatrix}}
+\qquad
+\dot{\vect{a}}^{(2)} = \text{ReLU}'(\vect{s}^{(2)}) = \boxed{\begin{bmatrix}1\\1\end{bmatrix}}
+\]
+
+\subsection*{Layer 3 (Softmax)}
+
+\[
+\vect{s}^{(3)} = \mat{W}^{(3)}\vect{a}^{(2)}+\vect{b}^{(3)}
+= \begin{bmatrix}2&2\\3&-3\\2&1\end{bmatrix}\begin{bmatrix}6\\15\end{bmatrix}+\begin{bmatrix}0\\-4\\-2\end{bmatrix}
+\]
+\[
+= \begin{bmatrix}12+30\\18-45\\12+15\end{bmatrix}+\begin{bmatrix}0\\-4\\-2\end{bmatrix}
+= \begin{bmatrix}42\\-27\\27\end{bmatrix}+\begin{bmatrix}0\\-4\\-2\end{bmatrix}
+= \boxed{\begin{bmatrix}42\\-31\\25\end{bmatrix}}
+\]
+
+For the softmax, we subtract $\max=42$ for numerical stability:
+\[
+\vect{a}^{(3)} = \text{softmax}(\vect{s}^{(3)})
+= \frac{1}{e^{0}+e^{-73}+e^{-17}}\begin{bmatrix}e^{0}\\e^{-73}\\e^{-17}\end{bmatrix}
+\approx \boxed{\begin{bmatrix}1\\0\\4.14\times10^{-8}\end{bmatrix}}
+\]
+
+Since $e^{42}\gg e^{25}\gg e^{-31}$, the softmax is heavily saturated toward class~1.
+
+$\dot{\vect{a}}^{(3)}$: \textit{not needed} (softmax output layer uses the $\boldsymbol{\delta}=\vect{a}-\vect{y}$ shortcut).
+
+\subsection*{Summary Table}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{c|c|c|c}
+\toprule
+$\ell$ & \textbf{1} & \textbf{2} & \textbf{3} \\
+\midrule
+$\vect{s}^{(\ell)}$ & $\begin{bmatrix}5\\-5\end{bmatrix}$ & $\begin{bmatrix}6\\15\end{bmatrix}$ & $\begin{bmatrix}42\\-31\\25\end{bmatrix}$ \\[10pt]
+$\vect{a}^{(\ell)}$ & $\begin{bmatrix}5\\0\end{bmatrix}$ & $\begin{bmatrix}6\\15\end{bmatrix}$ & $\begin{bmatrix}\approx1\\[2pt]\approx0\\[2pt]\approx4.14\!\times\!10^{-8}\end{bmatrix}$ \\[14pt]
+$\dot{\vect{a}}^{(\ell)}$ & $\begin{bmatrix}1\\0\end{bmatrix}$ & $\begin{bmatrix}1\\1\end{bmatrix}$ & (not needed) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=============================================
+\newpage
+\section*{Part (b): Backpropagation Computation}
+
+Learning rate $\eta=0.5$, \quad target $\vect{y}=\begin{bmatrix}0&0&1\end{bmatrix}^T$.
+
+\subsection*{Output Layer Error}
+
+For softmax with cross-entropy loss (from Problem 2):
+\[
+\boldsymbol{\delta}^{(3)} = \vect{a}^{(3)}-\vect{y}
+\approx \begin{bmatrix}1\\0\\4.14\!\times\!10^{-8}\end{bmatrix}-\begin{bmatrix}0\\0\\1\end{bmatrix}
+\approx \boxed{\begin{bmatrix}1\\0\\-1\end{bmatrix}}
+\]
+
+\subsection*{Hidden Layer 2 Error}
+
+\[
+\boldsymbol{\delta}^{(2)} = \dot{\vect{a}}^{(2)}\odot\bigl({\mat{W}^{(3)}}^T\boldsymbol{\delta}^{(3)}\bigr)
+\]
+First compute:
+\[
+{\mat{W}^{(3)}}^T\boldsymbol{\delta}^{(3)}
+= \begin{bmatrix}2&3&2\\2&-3&1\end{bmatrix}\begin{bmatrix}1\\0\\-1\end{bmatrix}
+= \begin{bmatrix}2+0-2\\2+0-1\end{bmatrix}
+= \begin{bmatrix}0\\1\end{bmatrix}
+\]
+Then:
+\[
+\boldsymbol{\delta}^{(2)} = \begin{bmatrix}1\\1\end{bmatrix}\odot\begin{bmatrix}0\\1\end{bmatrix}
+= \boxed{\begin{bmatrix}0\\1\end{bmatrix}}
+\]
+
+\subsection*{Hidden Layer 1 Error}
+
+\[
+\boldsymbol{\delta}^{(1)} = \dot{\vect{a}}^{(1)}\odot\bigl({\mat{W}^{(2)}}^T\boldsymbol{\delta}^{(2)}\bigr)
+\]
+\[
+{\mat{W}^{(2)}}^T\boldsymbol{\delta}^{(2)}
+= \begin{bmatrix}1&3\\-2&4\end{bmatrix}\begin{bmatrix}0\\1\end{bmatrix}
+= \begin{bmatrix}3\\4\end{bmatrix}
+\]
+\[
+\boldsymbol{\delta}^{(1)} = \begin{bmatrix}1\\0\end{bmatrix}\odot\begin{bmatrix}3\\4\end{bmatrix}
+= \boxed{\begin{bmatrix}3\\0\end{bmatrix}}
+\]
+
+The second component vanishes because $\text{ReLU}'(s_2^{(1)})=\text{ReLU}'(-5)=0$.
+
+\subsection*{Delta Summary}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{c|c|c|c}
+\toprule
+$\ell$ & \textbf{1} & \textbf{2} & \textbf{3} \\
+\midrule
+$\boldsymbol{\delta}^{(\ell)}$ & $\begin{bmatrix}3\\0\end{bmatrix}$ & $\begin{bmatrix}0\\1\end{bmatrix}$ & $\approx\begin{bmatrix}1\\0\\-1\end{bmatrix}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=============================================
+\subsection*{Weight and Bias Updates}
+
+Update rule: $\mat{W}^{(\ell)}_{\text{new}} = \mat{W}^{(\ell)} - \eta\,\boldsymbol{\delta}^{(\ell)}\bigl(\vect{a}^{(\ell-1)}\bigr)^T$, \quad $\vect{b}^{(\ell)}_{\text{new}} = \vect{b}^{(\ell)} - \eta\,\boldsymbol{\delta}^{(\ell)}$
+
+where $\vect{a}^{(0)}=\vect{x}$.
+
+\bigskip\noindent\textbf{Layer 1} ($\vect{a}^{(0)}=\vect{x}=[1,-1,1]^T$):
+\[
+\nabla_{\mat{W}^{(1)}}C = \boldsymbol{\delta}^{(1)}\vect{x}^T
+= \begin{bmatrix}3\\0\end{bmatrix}\begin{bmatrix}1&-1&1\end{bmatrix}
+= \begin{bmatrix}3&-3&3\\0&0&0\end{bmatrix}
+\]
+\[
+\mat{W}^{(1)}_{\text{new}} = \begin{bmatrix}1&-2&1\\3&4&-2\end{bmatrix} - 0.5\begin{bmatrix}3&-3&3\\0&0&0\end{bmatrix}
+= \boxed{\begin{bmatrix}-0.5&-0.5&-0.5\\3&4&-2\end{bmatrix}}
+\]
+\[
+\vect{b}^{(1)}_{\text{new}} = \begin{bmatrix}1\\-2\end{bmatrix} - 0.5\begin{bmatrix}3\\0\end{bmatrix}
+= \boxed{\begin{bmatrix}-0.5\\-2\end{bmatrix}}
+\]
+
+\bigskip\noindent\textbf{Layer 2} ($\vect{a}^{(1)}=[5,\,0]^T$):
+\[
+\nabla_{\mat{W}^{(2)}}C = \boldsymbol{\delta}^{(2)}{\vect{a}^{(1)}}^T
+= \begin{bmatrix}0\\1\end{bmatrix}\begin{bmatrix}5&0\end{bmatrix}
+= \begin{bmatrix}0&0\\5&0\end{bmatrix}
+\]
+\[
+\mat{W}^{(2)}_{\text{new}} = \begin{bmatrix}1&-2\\3&4\end{bmatrix} - 0.5\begin{bmatrix}0&0\\5&0\end{bmatrix}
+= \boxed{\begin{bmatrix}1&-2\\0.5&4\end{bmatrix}}
+\]
+\[
+\vect{b}^{(2)}_{\text{new}} = \begin{bmatrix}1\\0\end{bmatrix} - 0.5\begin{bmatrix}0\\1\end{bmatrix}
+= \boxed{\begin{bmatrix}1\\-0.5\end{bmatrix}}
+\]
+
+\bigskip\noindent\textbf{Layer 3} ($\vect{a}^{(2)}=[6,\,15]^T$):
+\[
+\nabla_{\mat{W}^{(3)}}C = \boldsymbol{\delta}^{(3)}{\vect{a}^{(2)}}^T
+\approx \begin{bmatrix}1\\0\\-1\end{bmatrix}\begin{bmatrix}6&15\end{bmatrix}
+= \begin{bmatrix}6&15\\0&0\\-6&-15\end{bmatrix}
+\]
+\[
+\mat{W}^{(3)}_{\text{new}} = \begin{bmatrix}2&2\\3&-3\\2&1\end{bmatrix} - 0.5\begin{bmatrix}6&15\\0&0\\-6&-15\end{bmatrix}
+= \boxed{\begin{bmatrix}-1&-5.5\\3&-3\\5&8.5\end{bmatrix}}
+\]
+\[
+\vect{b}^{(3)}_{\text{new}} = \begin{bmatrix}0\\-4\\-2\end{bmatrix} - 0.5\begin{bmatrix}1\\0\\-1\end{bmatrix}
+= \boxed{\begin{bmatrix}-0.5\\-4\\-1.5\end{bmatrix}}
+\]
+
+\subsection*{Final Answer Table}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{c|c|c|c}
+\toprule
+$\ell$ & \textbf{1} & \textbf{2} & \textbf{3} \\
+\midrule
+$\boldsymbol{\delta}^{(\ell)}$ & $\begin{bmatrix}3\\0\end{bmatrix}$ & $\begin{bmatrix}0\\1\end{bmatrix}$ & $\approx\begin{bmatrix}1\\0\\-1\end{bmatrix}$ \\[14pt]
+$\mat{W}^{(\ell)}$ & $\begin{bmatrix}-0.5&-0.5&-0.5\\3&4&-2\end{bmatrix}$ & $\begin{bmatrix}1&-2\\0.5&4\end{bmatrix}$ & $\begin{bmatrix}-1&-5.5\\3&-3\\5&8.5\end{bmatrix}$ \\[14pt]
+$\vect{b}^{(\ell)}$ & $\begin{bmatrix}-0.5\\-2\end{bmatrix}$ & $\begin{bmatrix}1\\-0.5\end{bmatrix}$ & $\begin{bmatrix}-0.5\\-4\\-1.5\end{bmatrix}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{0.3cm}
+\noindent\textit{Note: $\boldsymbol{\delta}^{(3)}$ uses the exact softmax output. Since $\vect{s}^{(3)}=[42,-31,25]^T$, the softmax is heavily saturated ($a_1\approx 1$, $a_3\approx e^{-17}\approx 4.14\times 10^{-8}$). The approximation $\boldsymbol{\delta}^{(3)}\approx[1,0,-1]^T$ is accurate to better than $10^{-7}$.}
+
+\end{document}
